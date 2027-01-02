@@ -50,6 +50,29 @@ with single:
         st.subheader(result["Segment"])
         st.info(result["Action"])
 
+        bundle = load_bundle()
+        logged = np.log1p(row[FEATURES])
+        scaled = bundle["scaler"].transform(logged)
+        distances = bundle["model"].transform(scaled)[0]
+
+        st.subheader("How the segment was chosen")
+        st.write("Step 1: log transform the input, then scale it.")
+        st.dataframe(
+            pd.DataFrame(
+                [row.iloc[0], logged.iloc[0], scaled[0]],
+                index=["Your input", "After log", "After scaling"],
+                columns=FEATURES,
+            ).round(2)
+        )
+        st.write("Step 2: measure the distance to each cluster centre. The nearest one wins.")
+        table = pd.DataFrame(
+            {
+                "Segment": [bundle["names"][i] for i in range(len(distances))],
+                "Distance": distances.round(2),
+            }
+        ).sort_values("Distance")
+        st.dataframe(table, hide_index=True)
+
 with batch:
     st.write("The CSV needs these columns: Recency, Frequency, Monetary.")
     file = st.file_uploader("Choose a CSV file", type="csv")
